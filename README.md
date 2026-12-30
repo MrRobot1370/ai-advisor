@@ -125,12 +125,33 @@
  4. **Network Layer**: Handles HTTP requests and provider-specific formatting
  5. **Utilities Layer**: Provides common functionality (logging, clipboard)
  
- ### Adding New Providers
- 
- 1. Add provider configuration to `config.xml`
- 2. Update header logic in `includes/network/request_handler.py`
- 3. Add response processing logic in `controllers/ai/ai_service.py`
- 
+ ### How to add your own provider
+
+ For a service that accepts OpenAI Chat Completions, add a uniquely named block
+ inside `<config>` in `config/config.xml`. Use the **full** endpoint including
+ `/chat/completions`. For example:
+
+ ```xml
+ <Deftrouter protocol="openai-compatible">
+   <URL>https://api.deftrouter.com/v1/chat/completions</URL>
+   <KEY_ENV>DEFTROUTER_API_KEY</KEY_ENV>
+   <MODELS>
+     <MODEL name="gpt-6.3-astra" timeout="90" />
+   </MODELS>
+ </Deftrouter>
+ ```
+
+ Set the named environment variable before launching the app. Keep the key out
+ of the tracked XML file. Restart and select the model from the dropdown.
+ Model names must be unique across providers because lookup uses the first
+ match. Start a fresh conversation before switching services to avoid sharing
+ the previous history.
+
+ The explicit protocol sends a bearer token and a JSON body with `model` and
+ `messages`, even if the model ID contains `claude` or `gemini`. The response
+ must include `choices[0].message.content`. Existing entries without a protocol
+ keep their original request formats. Other wire formats still need a handler.
+
  ### Extending Functionality
  
  - **New Services**: Add to appropriate controller directory

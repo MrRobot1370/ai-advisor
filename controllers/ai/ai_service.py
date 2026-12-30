@@ -76,8 +76,8 @@ class AIService(BaseController):
             # Handle different provider response formats
             if 'choices' in json_data:  # OpenAI/DeepSeek
                 content = json_data['choices'][0]['message']['content']
-                tokens = json_data['usage']['total_tokens']
-                model = json_data['model']
+                tokens = (json_data.get('usage') or {}).get('total_tokens')
+                model = json_data.get('model') or self.model_manager.current_model
                 
             elif 'content' in json_data:  # Claude
                 content = json_data['content'][0]['text']

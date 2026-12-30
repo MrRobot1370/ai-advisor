@@ -23,3 +23,5 @@ class ProviderConfig:
     url: str
     key: str
     models: Mapping[str, ModelConfig]
+    protocol: str = ""
+    key_env: str = ""

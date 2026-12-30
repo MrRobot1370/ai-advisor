@@ -1,4 +1,5 @@
 from typing import Dict, Tuple
+import os
 import re
 import requests
 
@@ -11,6 +12,13 @@ def make_headers(provider: ProviderConfig, model_name: str) -> Dict[str, str]:
     Tries to keep the old heuristics intact.
     """
     key = provider.key
+    if provider.protocol == "openai-compatible":
+        if provider.key_env:
+            key = os.environ.get(provider.key_env, "").strip()
+            if not key:
+                raise ValueError(f"Set {provider.key_env} before using {provider.name}")
+        return {"Content-Type": "application/json", "Authorization": f"Bearer {key}"}
+
     lower_name = model_name.lower()
 
     if "claude" in lower_name:                         # Anthropic
@@ -42,6 +50,12 @@ def make_request(provider_cfg: ProviderConfig, model_cfg: ModelConfig,
     """
     headers = make_headers(provider_cfg, model_name)
     data_to_send: dict = payload
+
+    if provider_cfg.protocol == "openai-compatible":
+        return requests.post(
+            provider_cfg.url, headers=headers, json=payload,
+            timeout=model_cfg.timeout, allow_redirects=False,
+        )
 
     if "claude" in model_name.lower():
         # For Anthropic the field is mandatory

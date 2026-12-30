@@ -41,8 +41,14 @@ def parse_config_xml(xml_path: Path) -> Tuple[Dict[str, ProviderConfig], List[st
 
         url = (provider_el.findtext("URL") or "").strip()
         key = (provider_el.findtext("KEY") or "").strip()
-        if not url or not key:
-            raise ValueError(f"<{provider_name}> needs <URL> and <KEY> tags")
+        protocol = provider_el.get("protocol", "").strip()
+        if protocol not in ("", "openai-compatible"):
+            raise ValueError(f"Unsupported protocol for <{provider_name}>")
+        key_env = (provider_el.findtext("KEY_ENV") or "").strip()
+        if key_env and not protocol:
+            raise ValueError("KEY_ENV requires an explicit openai-compatible protocol")
+        if not url or bool(key) == bool(key_env):
+            raise ValueError(f"<{provider_name}> needs <URL> and exactly one of <KEY> or <KEY_ENV>")
 
         models_el = provider_el.find("MODELS")
         if models_el is None:
@@ -85,6 +91,8 @@ def parse_config_xml(xml_path: Path) -> Tuple[Dict[str, ProviderConfig], List[st
             url=url,
             key=key,
             models=model_cfgs,
+            protocol=protocol,
+            key_env=key_env,
         )
 
     return providers, model_dropdown
